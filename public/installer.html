@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>PS4 Installer</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background: #f0f2f5;
+        }
+
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+
+        h1 {
+            color: #333;
+        }
+
+        .method {
+            background: #f8f9fa;
+            padding: 20px;
+            margin: 20px 0;
+            border-radius: 8px;
+            border-left: 4px solid #0070f3;
+        }
+
+        code {
+            background: #2d3748;
+            color: #e2e8f0;
+            padding: 10px;
+            border-radius: 5px;
+            display: block;
+            margin: 10px 0;
+            overflow-x: auto;
+        }
+
+        button {
+            background: #0070f3;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            margin: 5px;
+        }
+
+        button:hover {
+            background: #0051b3;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <h1>PS4 Package Installer</h1>
+        <div id="gameInfo"></div>
+        <div class="method">
+            <h3>Method 1: Remote Package Installer</h3>
+            <p>Open Remote Package Installer on your PS4 and enter the URL below:</p>
+            <code id="rpiUrl">Loading...</code>
+            <button onclick="copyToClipboard('rpiUrl')">Copy URL</button>
+        </div>
+        <div class="method">
+            <h3>Method 2: Direct Download & Install</h3>
+            <p>Download the PKG file and install manually:</p>
+            <code id="wgetCommand">Loading...</code>
+            <button onclick="copyToClipboard('wgetCommand')">Copy Command</button>
+            <button onclick="downloadPKG()">Download PKG</button>
+        </div>
+    </div>
+
+    <script>
+        // Get URL parameters
+        const urlParams = new URLSearchParams(window.location.search);
+        const pkgUrl = urlParams.get('url');
+        const title = urlParams.get('title') || 'PS4 Game';
+
+        // Update page with game info
+        document.getElementById('gameInfo').innerHTML = `
+            <h2>${decodeURIComponent(title)}</h2>
+            <p>URL: ${pkgUrl}</p>
+        `;
+
+        // Update commands
+        if (pkgUrl) {
+            document.getElementById('rpiUrl').textContent = pkgUrl;
+            document.getElementById('wgetCommand').textContent =
+                `wget -O "/data/pkg/${title}.pkg" "${pkgUrl}"`;
+        }
+
+        function copyToClipboard(elementId) {
+            const text = document.getElementById(elementId).textContent;
+            navigator.clipboard.writeText(text).then(() => {
+                alert('Copied to clipboard!');
+            });
+        }
+
+        function downloadPKG() {
+            window.open(`/api/download?url=${encodeURIComponent(pkgUrl)}&title=${encodeURIComponent(title)}`, '_blank');
+        }
+
+        // Auto-copy URL for convenience
+        setTimeout(() => {
+            copyToClipboard('rpiUrl');
+        }, 1000);
+    </script>
+</body>
+
+</html>

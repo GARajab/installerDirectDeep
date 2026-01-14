@@ -3,184 +3,324 @@
 
 <head>
     <title>PS4 Game Installer</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        }
+
         body {
-            font-family: Arial, sans-serif;
-            max-width: 600px;
-            margin: 0 auto;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
             padding: 20px;
         }
 
         .container {
-            background: #f5f5f5;
-            padding: 30px;
-            border-radius: 10px;
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            width: 100%;
+            max-width: 600px;
+        }
+
+        h1 {
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 28px;
+        }
+
+        .subtitle {
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 16px;
+        }
+
+        .input-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #555;
+            font-weight: 500;
         }
 
         input,
-        textarea {
+        select {
             width: 100%;
-            padding: 10px;
-            margin: 10px 0;
-            border: 1px solid #ddd;
+            padding: 12px 16px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 16px;
+            transition: border-color 0.3s;
         }
 
-        button {
-            background: #0070f3;
+        input:focus,
+        select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
             color: white;
             border: none;
-            padding: 12px 24px;
-            border-radius: 5px;
-            cursor: pointer;
-        }
-
-        button:disabled {
-            background: #ccc;
-        }
-
-        .progress {
-            height: 20px;
-            background: #ddd;
+            padding: 14px 28px;
             border-radius: 10px;
-            overflow: hidden;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            width: 100%;
+            transition: transform 0.2s, box-shadow 0.2s;
         }
 
-        .progress-bar {
-            height: 100%;
-            background: #0070f3;
-            transition: width 0.3s;
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
         }
 
         .result {
-            margin-top: 20px;
+            margin-top: 30px;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 10px;
+            display: none;
+        }
+
+        .result.show {
+            display: block;
+            animation: fadeIn 0.5s;
+        }
+
+        .result h3 {
+            color: #333;
+            margin-bottom: 15px;
+        }
+
+        .qr-code {
+            text-align: center;
+            margin: 20px 0;
+        }
+
+        .command-box {
+            background: #2d3748;
+            color: #e2e8f0;
             padding: 15px;
-            background: white;
-            border-radius: 5px;
+            border-radius: 8px;
+            font-family: 'Courier New', monospace;
+            margin: 10px 0;
+            overflow-x: auto;
+        }
+
+        .copy-btn {
+            background: #4a5568;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            margin-top: 10px;
+            font-size: 14px;
+        }
+
+        .copy-btn:hover {
+            background: #2d3748;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            margin: 20px 0;
+        }
+
+        .loading.show {
+            display: block;
+        }
+
+        .spinner {
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 10px;
+        }
+
+        @keyframes spin {
+            0% {
+                transform: rotate(0deg);
+            }
+
+            100% {
+                transform: rotate(360deg);
+            }
         }
     </style>
 </head>
 
 <body>
     <div class="container">
-        <h1>PS4 Game Installer</h1>
-        <p>Enter PKG URL to generate installation instructions</p>
+        <h1>🎮 PS4 Game Installer</h1>
+        <p class="subtitle">Paste your PKG URL to generate installation instructions</p>
 
-        <input type="url" id="pkgUrl" placeholder="https://example.com/game.pkg">
-        <input type="text" id="titleId" placeholder="CUSA00000 (Optional)">
-        <select id="region">
-            <option value="USA">USA</option>
-            <option value="EUR">Europe</option>
-            <option value="JPN">Japan</option>
-            <option value="ASI">Asia</option>
-        </select>
-
-        <button onclick="installGame()" id="installBtn">Install Game</button>
-
-        <div id="progress" style="display: none;">
-            <h3>Progress</h3>
-            <div class="progress">
-                <div class="progress-bar" id="progressBar"></div>
-            </div>
-            <p id="progressText">Starting...</p>
+        <div class="input-group">
+            <label for="url">PKG File URL</label>
+            <input type="url" id="url" placeholder="https://example.com/game.pkg" required>
         </div>
 
-        <div id="result"></div>
+        <div class="input-group">
+            <label for="titleId">Title ID (Optional)</label>
+            <input type="text" id="titleId" placeholder="CUSA12345">
+        </div>
+
+        <div class="input-group">
+            <label for="region">Region</label>
+            <select id="region">
+                <option value="USA">USA</option>
+                <option value="EUR">Europe</option>
+                <option value="JPN">Japan</option>
+                <option value="ASI">Asia</option>
+            </select>
+        </div>
+
+        <button class="btn" onclick="installGame()" id="installBtn">Generate Install Instructions</button>
+
+        <div class="loading" id="loading">
+            <div class="spinner"></div>
+            <p>Processing your request...</p>
+        </div>
+
+        <div class="result" id="result">
+            <!-- Results will be injected here -->
+        </div>
     </div>
 
     <script>
         async function installGame() {
-            const url = document.getElementById('pkgUrl').value;
+            const urlInput = document.getElementById('url');
             const titleId = document.getElementById('titleId').value;
             const region = document.getElementById('region').value;
+            const url = urlInput.value.trim();
 
             if (!url) {
-                alert('Please enter a URL');
+                alert('Please enter a PKG URL');
                 return;
             }
 
+            // Show loading
+            document.getElementById('loading').classList.add('show');
             document.getElementById('installBtn').disabled = true;
-            document.getElementById('progress').style.display = 'block';
 
             try {
                 const response = await fetch('/api/install', {
                     method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
                     body: JSON.stringify({ url, titleId, region })
                 });
 
                 const data = await response.json();
 
                 if (data.success) {
-                    // Poll for status
-                    pollStatus(data.jobId);
+                    showResults(data);
                 } else {
-                    throw new Error(data.error);
+                    throw new Error(data.error || 'Failed to process URL');
                 }
             } catch (error) {
-                showError(error.message);
+                alert('Error: ' + error.message);
+            } finally {
+                document.getElementById('loading').classList.remove('show');
+                document.getElementById('installBtn').disabled = false;
             }
         }
 
-        async function pollStatus(jobId) {
-            const interval = setInterval(async () => {
-                try {
-                    const response = await fetch(`/api/status?id=${jobId}`);
-                    const data = await response.json();
+        function showResults(data) {
+            const resultDiv = document.getElementById('result');
 
-                    updateProgress(data);
-
-                    if (data.status === 'completed' || data.status === 'failed') {
-                        clearInterval(interval);
-                        showResult(data);
-                    }
-                } catch (error) {
-                    console.error('Status poll error:', error);
-                }
-            }, 2000);
-        }
-
-        function updateProgress(data) {
-            const progress = data.progress || 0;
-            document.getElementById('progressBar').style.width = `${progress}%`;
-            document.getElementById('progressText').textContent =
-                `Processing... ${progress}%`;
-        }
-
-        function showResult(data) {
-            document.getElementById('progress').style.display = 'none';
-            document.getElementById('installBtn').disabled = false;
-
-            if (data.status === 'completed') {
-                const resultDiv = document.getElementById('result');
-                resultDiv.innerHTML = `
-                    <div class="result">
-                        <h3>✅ Installation Ready!</h3>
-                        <p><strong>Game:</strong> ${data.metadata?.title || 'Unknown'}</p>
-                        <p><strong>Installation Methods:</strong></p>
-                        <ul>
-                            ${data.installCommands?.map(cmd =>
-                    `<li><strong>${cmd.name}:</strong> <code>${cmd.command}</code></li>`
-                ).join('')}
-                        </ul>
-                        <a href="/installer.html?url=${encodeURIComponent(data.downloadUrl)}" target="_blank">
-                            <button>Open Installer Page</button>
-                        </a>
-                    </div>
-                `;
-            } else {
-                showError(data.error || 'Installation failed');
-            }
-        }
-
-        function showError(message) {
-            document.getElementById('result').innerHTML = `
-                <div class="result" style="background: #ffebee; color: #c62828;">
-                    <h3>❌ Error</h3>
-                    <p>${message}</p>
+            const html = `
+                <h3>✅ Installation Ready!</h3>
+                <p><strong>Game:</strong> ${data.result.title}</p>
+                <p><strong>Title ID:</strong> ${data.result.titleId}</p>
+                <p><strong>Region:</strong> ${data.result.region}</p>
+                
+                <div class="qr-code">
+                    <h4>Scan QR Code</h4>
+                    <img src="${data.qrCode}" alt="QR Code" width="200" height="200">
+                    <p>Scan with PS4 browser</p>
+                </div>
+                
+                <h4>Installation Methods:</h4>
+                
+                <div class="command-box">
+                    <strong>Method 1: Remote Package Installer</strong><br>
+                    ${data.commands[0].command}
+                    <button class="copy-btn" onclick="copyToClipboard('${data.result.url}')">
+                        Copy URL
+                    </button>
+                </div>
+                
+                <div class="command-box">
+                    <strong>Method 2: Direct Download</strong><br>
+                    ${data.commands[1].command}
+                    <button class="copy-btn" onclick="copyToClipboard('${data.commands[1].command}')">
+                        Copy Command
+                    </button>
+                </div>
+                
+                <div style="text-align: center; margin-top: 20px;">
+                    <a href="${data.installUrl}" target="_blank" class="btn">
+                        📥 Download PKG File
+                    </a>
                 </div>
             `;
-            document.getElementById('installBtn').disabled = false;
+
+            resultDiv.innerHTML = html;
+            resultDiv.classList.add('show');
         }
+
+        function copyToClipboard(text) {
+            navigator.clipboard.writeText(text).then(() => {
+                alert('Copied to clipboard!');
+            }).catch(err => {
+                console.error('Copy failed:', err);
+            });
+        }
+
+        // Allow pressing Enter to submit
+        document.getElementById('url').addEventListener('keypress', function (e) {
+            if (e.key === 'Enter') {
+                installGame();
+            }
+        });
     </script>
 </body>
 
