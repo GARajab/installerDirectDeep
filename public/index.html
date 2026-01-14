@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>PS4 Game Installer</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 600px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .container {
+            background: #f5f5f5;
+            padding: 30px;
+            border-radius: 10px;
+        }
+
+        input,
+        textarea {
+            width: 100%;
+            padding: 10px;
+            margin: 10px 0;
+            border: 1px solid #ddd;
+        }
+
+        button {
+            background: #0070f3;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+
+        button:disabled {
+            background: #ccc;
+        }
+
+        .progress {
+            height: 20px;
+            background: #ddd;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        .progress-bar {
+            height: 100%;
+            background: #0070f3;
+            transition: width 0.3s;
+        }
+
+        .result {
+            margin-top: 20px;
+            padding: 15px;
+            background: white;
+            border-radius: 5px;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <h1>PS4 Game Installer</h1>
+        <p>Enter PKG URL to generate installation instructions</p>
+
+        <input type="url" id="pkgUrl" placeholder="https://example.com/game.pkg">
+        <input type="text" id="titleId" placeholder="CUSA00000 (Optional)">
+        <select id="region">
+            <option value="USA">USA</option>
+            <option value="EUR">Europe</option>
+            <option value="JPN">Japan</option>
+            <option value="ASI">Asia</option>
+        </select>
+
+        <button onclick="installGame()" id="installBtn">Install Game</button>
+
+        <div id="progress" style="display: none;">
+            <h3>Progress</h3>
+            <div class="progress">
+                <div class="progress-bar" id="progressBar"></div>
+            </div>
+            <p id="progressText">Starting...</p>
+        </div>
+
+        <div id="result"></div>
+    </div>
+
+    <script>
+        async function installGame() {
+            const url = document.getElementById('pkgUrl').value;
+            const titleId = document.getElementById('titleId').value;
+            const region = document.getElementById('region').value;
+
+            if (!url) {
+                alert('Please enter a URL');
+                return;
+            }
+
+            document.getElementById('installBtn').disabled = true;
+            document.getElementById('progress').style.display = 'block';
+
+            try {
+                const response = await fetch('/api/install', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ url, titleId, region })
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    // Poll for status
+                    pollStatus(data.jobId);
+                } else {
+                    throw new Error(data.error);
+                }
+            } catch (error) {
+                showError(error.message);
+            }
+        }
+
+        async function pollStatus(jobId) {
+            const interval = setInterval(async () => {
+                try {
+                    const response = await fetch(`/api/status?id=${jobId}`);
+                    const data = await response.json();
+
+                    updateProgress(data);
+
+                    if (data.status === 'completed' || data.status === 'failed') {
+                        clearInterval(interval);
+                        showResult(data);
+                    }
+                } catch (error) {
+                    console.error('Status poll error:', error);
+                }
+            }, 2000);
+        }
+
+        function updateProgress(data) {
+            const progress = data.progress || 0;
+            document.getElementById('progressBar').style.width = `${progress}%`;
+            document.getElementById('progressText').textContent =
+                `Processing... ${progress}%`;
+        }
+
+        function showResult(data) {
+            document.getElementById('progress').style.display = 'none';
+            document.getElementById('installBtn').disabled = false;
+
+            if (data.status === 'completed') {
+                const resultDiv = document.getElementById('result');
+                resultDiv.innerHTML = `
+                    <div class="result">
+                        <h3>✅ Installation Ready!</h3>
+                        <p><strong>Game:</strong> ${data.metadata?.title || 'Unknown'}</p>
+                        <p><strong>Installation Methods:</strong></p>
+                        <ul>
+                            ${data.installCommands?.map(cmd =>
+                    `<li><strong>${cmd.name}:</strong> <code>${cmd.command}</code></li>`
+                ).join('')}
+                        </ul>
+                        <a href="/installer.html?url=${encodeURIComponent(data.downloadUrl)}" target="_blank">
+                            <button>Open Installer Page</button>
+                        </a>
+                    </div>
+                `;
+            } else {
+                showError(data.error || 'Installation failed');
+            }
+        }
+
+        function showError(message) {
+            document.getElementById('result').innerHTML = `
+                <div class="result" style="background: #ffebee; color: #c62828;">
+                    <h3>❌ Error</h3>
+                    <p>${message}</p>
+                </div>
+            `;
+            document.getElementById('installBtn').disabled = false;
+        }
+    </script>
+</body>
+
+</html>
